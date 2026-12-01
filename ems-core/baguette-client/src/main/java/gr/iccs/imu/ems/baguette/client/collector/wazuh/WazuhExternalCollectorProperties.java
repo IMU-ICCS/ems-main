@@ -36,9 +36,9 @@ public class WazuhExternalCollectorProperties {
     private String configFile = "wazuh_client_config.yaml";
 
     // --- Wazuh Indexer client settings
-    private String indexerHost = "https://wazuh-indexer:9200/";
-    private String indexerUsername = "admin";
-    private String indexerPassword = "admin";
+    private String indexerHost;
+    private String indexerUsername;
+    private String indexerPassword;
     private String indexerIndex = "wazuh-alerts-*";
     private boolean indexerVerifySsl = false;
 
@@ -46,14 +46,14 @@ public class WazuhExternalCollectorProperties {
     /** ISO-8601 timestamp. If blank, the time of the first config generation is used */
     private String alertsInitialSince;
     /** If null, the lowest 'min_level' among the metrics is used */
-    private Integer alertsMinimumLevel;
+    private Integer alertsMinimumLevel = 1;
     private int alertsBatchSize = 500;
 
-    // --- EMS broker client settings (used by the external client to publish events)
-    private String brokerUrl = "host.docker.internal";
+    // --- EMS broker client settings (used by the external Wazuh collector to publish events)
+    private String brokerUrl = "localhost";
     private int brokerPort = 61610;
-    private String brokerUsername = "";
-    private String brokerPassword = "";
+    private String brokerUsername;
+    private String brokerPassword;
 
     // --- Processor settings
     private int processorIntervalSeconds = 20;

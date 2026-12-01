@@ -74,6 +74,10 @@ public class WazuhExternalCollector implements IClientCollector {
             "results-aggregation", "aggregation", "interval",
             "components", "namespace");
 
+    public static final String WAZUH_INDEXER_HOST = "WAZUH_INDEXER_HOST";
+    public static final String WAZUH_INDEXER_USERNAME = "WAZUH_INDEXER_USERNAME";
+    public static final String WAZUH_INDEXER_PASSWORD = "WAZUH_INDEXER_PASSWORD";
+
     private final WazuhExternalCollectorProperties properties;
     private final BrokerCepService brokerCepService;
 
@@ -91,7 +95,21 @@ public class WazuhExternalCollector implements IClientCollector {
             String initialSince,
             int minimumLevel,
             int batchSize
-    ) {}
+    ) {
+        @Override
+        public @NonNull String toString() {
+            return "IndexerConfig"
+                    + "(host=" + host
+                    + ", username=" + username
+                    + ", password=" + (StringUtils.isNotBlank(password) ? "(set)" : "(not set)")
+                    + ", index=" + index
+                    + ", verifySsl=" + verifySsl
+                    + ", initialSince=" + initialSince
+                    + ", minimumLevel=" + minimumLevel
+                    + ", batchSize=" + batchSize
+                    + ")";
+        }
+    }
 
     private IndexerConfig indexerConfig;
 
@@ -108,25 +126,72 @@ public class WazuhExternalCollector implements IClientCollector {
     @Override
     public synchronized void setConfiguration(Object config, Object typeConfig) {
         // Process wazuh collector common configuration
+        String indexerHost = null;
+        String indexerUsername = null;
+        String indexerPassword = null;
+        String indexerIndex = null;
+        String indexerVerifySsl = null;
+        String indexerInitialSince = null;
+        String indexerMinimumLevel = null;
+        String indexerBatchSize = null;
+
+        // Get Wazuh Indexer settings from model values
         if (typeConfig instanceof Map map) {
             if (map.get("indexer") instanceof Map indexerMap && ! indexerMap.isEmpty()) {
-                indexerConfig = new IndexerConfig(
-                    indexerMap.getOrDefault("host", "").toString(),
-                    indexerMap.getOrDefault("username", "").toString(),
-                    indexerMap.getOrDefault("password", "").toString(),
-                    indexerMap.getOrDefault("index", "wazuh-alerts-*").toString(),
-                    "true".equalsIgnoreCase( indexerMap.getOrDefault("verify_ssl", "false").toString() ),
-                    indexerMap.getOrDefault("initial_since", "").toString(),
-                    Integer.parseInt( indexerMap.getOrDefault("minimum_level", "1").toString() ),
-                    Integer.parseInt( indexerMap.getOrDefault("batch_size", "500").toString() )
-                );
-
-                if (StringUtils.isAnyBlank(indexerConfig.host(), indexerConfig.username(), indexerConfig.password())) {
-                    log.warn("Missing essential Wazuh Indexer settings: host, username, or password is missing or blank");
-                }
+                indexerHost = indexerMap.getOrDefault("host", "").toString();
+                indexerUsername = indexerMap.getOrDefault("username", "").toString();
+                indexerPassword = indexerMap.getOrDefault("password", "").toString();
+                indexerIndex = indexerMap.getOrDefault("index", "").toString();
+                indexerVerifySsl = indexerMap.getOrDefault("verify_ssl", "").toString();
+                indexerInitialSince = indexerMap.getOrDefault("initial_since", "").toString();
+                indexerMinimumLevel = indexerMap.getOrDefault("minimum_level", "").toString();
+                indexerBatchSize = indexerMap.getOrDefault("batch_size", "").toString();
+                log.debug("WazuhExternalCollector: setConfiguration: Found indexer block in typeConfig");
             }
         }
 
+        // Get Wazuh Indexer settings from ENV VARs
+        String evIndexerHost = System.getenv(WAZUH_INDEXER_HOST);
+        String evIndexerUsername = System.getenv(WAZUH_INDEXER_USERNAME);
+        String evIndexerPassword = System.getenv(WAZUH_INDEXER_PASSWORD);
+        if (StringUtils.isNoneBlank(evIndexerHost, evIndexerUsername, evIndexerPassword)) {
+            indexerHost = evIndexerHost;
+            indexerUsername = evIndexerUsername;
+            indexerPassword = evIndexerPassword;
+            log.debug("WazuhExternalCollector: setConfiguration: Found all config ENV VARs: host={}, username={}, password=(set)",
+                    indexerHost, indexerUsername);
+        } else {
+            if (! StringUtils.isAllBlank(evIndexerHost, evIndexerUsername, evIndexerPassword)) {
+                log.warn("Missing essential Wazuh Indexer ENV VAR settings: WAZUH_INDEXER_HOST, WAZUH_INDEXER_USERNAME, or WAZUH_INDEXER_PASSWORD is missing or blank");
+            }
+        }
+
+        // Use default for any missing setting
+        indexerIndex = StringUtils.firstNonBlank(indexerIndex, properties.getIndexerIndex());
+        indexerVerifySsl = StringUtils.firstNonBlank(indexerVerifySsl, Boolean.toString(properties.isIndexerVerifySsl()));
+        indexerInitialSince = StringUtils.firstNonBlank(indexerInitialSince, properties.getAlertsInitialSince());
+        indexerMinimumLevel = StringUtils.firstNonBlank(indexerMinimumLevel, Integer.toString(properties.getAlertsMinimumLevel()));
+        indexerBatchSize = StringUtils.firstNonBlank(indexerBatchSize, Integer.toString(properties.getAlertsBatchSize()));
+
+        if (StringUtils.isAnyBlank(indexerHost, indexerUsername, indexerPassword)) {
+            log.error("Missing essential Wazuh Indexer settings: HOST, USERNAME, or PASSWORD is missing or blank");
+            log.error("Wazuh External Collector cannot be configured");
+            return;
+        }
+
+        indexerConfig = new IndexerConfig(
+                indexerHost,
+                indexerUsername,
+                indexerPassword,
+                indexerIndex,
+                "true".equalsIgnoreCase( indexerVerifySsl ),
+                indexerInitialSince,
+                Integer.parseInt( indexerMinimumLevel ),
+                Integer.parseInt( indexerBatchSize )
+        );
+        log.debug("WazuhExternalCollector: setConfiguration: indexerConfig: {}", indexerConfig);
+
+        // Process per collector configuration
         if (config instanceof List<?> sensorConfigList) {
             List<Map<String, Object>> newConfigurations = new ArrayList<>();
             for (Object o : sensorConfigList) {
