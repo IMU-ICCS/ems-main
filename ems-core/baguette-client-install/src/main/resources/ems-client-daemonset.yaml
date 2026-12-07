@@ -22,6 +22,7 @@ spec:
       labels:
         app.kubernetes.io/name: ${EMS_CLIENT_DAEMONSET_NAME}
     spec:
+      dnsPolicy: ClusterFirstWithHostNet
       hostNetwork: true
 
       terminationGracePeriodSeconds: 10
