@@ -122,6 +122,7 @@ while :; do
   wait $emsPid
 
   retCode=$?
+  if [[ $retCode -eq "${EMS_OOM_EXIT_CODE:-1}" ]]; then echo "Restarting EMS server..."; continue; fi
   if [[ -n "${KUBERNETES_SERVICE_HOST:-}" ]]; then echo "Kubernetes will restart EMS server..."; break; fi
   if [[ $retCode -eq $RESTART_EXIT_CODE ]]; then echo "Restarting EMS server..."; else break; fi
 done

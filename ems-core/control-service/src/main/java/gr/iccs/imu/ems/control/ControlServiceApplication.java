@@ -12,7 +12,10 @@ package gr.iccs.imu.ems.control;
 import gr.iccs.imu.ems.api.EmsRelease;
 import gr.iccs.imu.ems.control.controller.ControlServiceCoordinator;
 import gr.iccs.imu.ems.control.properties.ControlServiceProperties;
-import gr.iccs.imu.ems.util.*;
+import gr.iccs.imu.ems.util.EventBus;
+import gr.iccs.imu.ems.util.OOMRestartHandler;
+import gr.iccs.imu.ems.util.PasswordUtil;
+import gr.iccs.imu.ems.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.Banner;
@@ -60,6 +63,9 @@ public class ControlServiceApplication {
         System.out.println(EmsRelease.EMS_DESCRIPTION);
 
         long initStartTime = System.currentTimeMillis();
+
+        // Register OutOfMemory handler
+        OOMRestartHandler.registerOomRestartHandler();
 
         // Start EMS server
         SpringApplication springApplication = new SpringApplicationBuilder()

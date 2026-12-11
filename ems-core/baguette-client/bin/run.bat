@@ -49,15 +49,30 @@ echo EMS_CONFIG_DIR=%EMS_CONFIG_DIR% >> %LOG_FILE%
 echo EMS_CONFIG_LOCATION=%EMS_CONFIG_LOCATION% >> %LOG_FILE%
 echo LOG_FILE=%LOG_FILE% >> %LOG_FILE%
 
-:: Run Baguette Client
-java %JAVA_OPTS% ^
-    "-Dencrypt.key=%ENCRYPT_KEY%" ^
-    "-Dscan.packages=%SCAN_PACKAGES%" ^
-    -classpath "%EMS_CONFIG_DIR%;%BASEDIR%\jars\*;%BASEDIR%\target\classes;%BASEDIR%\target\dependency\*" ^
-    gr.iccs.imu.ems.baguette.client.BaguetteClient ^
-    "--spring.config.location=%EMS_CONFIG_LOCATION%" ^
-    "--logging.config=file:%EMS_CONFIG_DIR%\logback-spring.xml"  ^
-    %*
+set RESTART_DELAY=1
+
+:restart_loop
+    :: Run Baguette Client
+    java %JAVA_OPTS% ^
+        "-Dencrypt.key=%ENCRYPT_KEY%" ^
+        "-Dscan.packages=%SCAN_PACKAGES%" ^
+        -classpath "%EMS_CONFIG_DIR%;%BASEDIR%\jars\*;%BASEDIR%\target\classes;%BASEDIR%\target\dependency\*" ^
+        gr.iccs.imu.ems.baguette.client.BaguetteClient ^
+        "--spring.config.location=%EMS_CONFIG_LOCATION%" ^
+        "--logging.config=file:%EMS_CONFIG_DIR%\logback-spring.xml"  ^
+        %*
+
+    set "EXIT_CODE=%ERRORLEVEL%"
+    echo "Baguette client exited with code %EXIT_CODE%"
+    if "%EXIT_CODE%"=="0" goto :end_loop
+
+    if "%~1"=="--i" goto :end_loop
+
+    echo "Restarting Baguette client in %RESTART_DELAY% seconds..."
+    timeout /t %RESTART_DELAY% /nobreak >nul
+
+    goto :restart_loop
+:end_loop
 
 cd %PWD%
 endlocal

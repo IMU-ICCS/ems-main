@@ -16,6 +16,7 @@ import gr.iccs.imu.ems.baguette.client.collector.prometheus.PrometheusCollector2
 import gr.iccs.imu.ems.baguette.client.collector.wazuh.WazuhExternalCollector;
 import gr.iccs.imu.ems.baguette.client.plugin.recovery.SelfHealingPlugin;
 import gr.iccs.imu.ems.util.EventBus;
+import gr.iccs.imu.ems.util.OOMRestartHandler;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -62,6 +63,9 @@ public class BaguetteClient implements ApplicationRunner {
     private Sshc client;
 
     public static void main(String[] args) {
+        // Register OutOfMemory handler
+        OOMRestartHandler.registerOomRestartHandler();
+
         SpringApplication.run(BaguetteClient.class, args);
 
         forceExit();

@@ -101,33 +101,47 @@ else
   # Setup TERM & INT signal handler
   #trap "echo \"Signaled EMS client to exit\" | tee -a ${LOG_FILE}" SIGTERM SIGINT
 
-  # Run Baguette Client
-  echo "Starting Baguette client..." | tee -a ${LOG_FILE}
-  exec java ${JAVA_OPTS} \
-      -Dencrypt.key="${ENCRYPT_KEY}" \
-      -Djava.security.egd=file:/dev/urandom \
-      -Dscan.packages="${SCAN_PACKAGES}" \
-      -classpath "conf:jars/*:target/classes:target/dependency/*" \
-      gr.iccs.imu.ems.baguette.client.BaguetteClient \
-      "--spring.config.location=${EMS_CONFIG_LOCATION}" \
-      "--logging.config=file:${EMS_CONFIG_DIR}/logback-spring.xml" \
-      "$@" \
-        2>&1 | tee -a ${LOG_FILE}
-  #PID=$!
-  #echo "Baguette client PID: $PID" | tee -a ${LOG_FILE}
+  set -o pipefail
 
-  #while kill -0 $PID 2>/dev/null; do
-  #  echo "Process with PID $PID is still running..."
-  #  sleep 1
-  #done
-  #echo "Process with PID $PID has ended."
+  RESTART_DELAY=1
+  while true; do
+    # Run Baguette Client
+    echo "Starting Baguette client..." | tee -a ${LOG_FILE}
+    exec java ${JAVA_OPTS} \
+        -Dencrypt.key="${ENCRYPT_KEY}" \
+        -Djava.security.egd=file:/dev/urandom \
+        -Dscan.packages="${SCAN_PACKAGES}" \
+        -classpath "conf:jars/*:target/classes:target/dependency/*" \
+        gr.iccs.imu.ems.baguette.client.BaguetteClient \
+        "--spring.config.location=${EMS_CONFIG_LOCATION}" \
+        "--logging.config=file:${EMS_CONFIG_DIR}/logback-spring.xml" \
+        "$@" \
+          2>&1 | tee -a ${LOG_FILE}
 
-  #if command -v jps
-  #then
-  #  PID=`jps | grep BaguetteClient | cut -d " " -f 1`
-  #  PID=`ps -ef |grep java |grep BaguetteClient | cut -c 10-14`
-  #  echo "Baguette client PID: $PID"
-  #fi
+    EXIT_CODE=$?
+    echo "Baguette client exited with code ${EXIT_CODE}"
+    if [[ ${EXIT_CODE} -eq 0 ]]; then
+        exit 0
+    fi
+    echo "Restarting Baguette client in ${RESTART_DELAY} seconds..."
+    sleep "${RESTART_DELAY}"
+
+    #PID=$!     # The PID of the last program your shell ran in the background
+    #echo "Baguette client PID: $PID" | tee -a ${LOG_FILE}
+
+    #while kill -0 $PID 2>/dev/null; do
+    #  echo "Process with PID $PID is still running..."
+    #  sleep 1
+    #done
+    #echo "Process with PID $PID has ended."
+
+    #if command -v jps
+    #then
+    #  PID=`jps | grep BaguetteClient | cut -d " " -f 1`
+    #  PID=`ps -ef |grep java |grep BaguetteClient | cut -c 10-14`
+    #  echo "Baguette client PID: $PID"
+    #fi
+  done
 fi
 
 cd $PREVWORKDIR

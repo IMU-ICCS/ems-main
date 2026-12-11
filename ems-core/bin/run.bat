@@ -61,7 +61,6 @@ echo IP address:
 ipconfig  | findstr "/C:IPv4 Address"
 echo Starting EMS server...
 IF NOT DEFINED RESTART_EXIT_CODE set RESTART_EXIT_CODE=99
-:_restart_ems
 
 rem Check if fat-jar exists
 if exist "%JARS_DIR%\control-service.jar" (
@@ -69,29 +68,41 @@ if exist "%JARS_DIR%\control-service.jar" (
     set "ESPER_PATH=%JARS_DIR%\esper-7.1.0.jar,"
 )
 
-rem Use when Esper is packaged in control-service.jar
-rem java %EMS_DEBUG_OPTS% %JAVA_OPTS% %JAVA_ADD_OPENS% -Dencrypt.key=%ENCRYPT_KEY% -Djava.security.egd=file:/dev/urandom -jar %JARS_DIR%\control-service.jar -nolog "--spring.config.location=%EMS_CONFIG_LOCATION%" "--logging.config=file:%LOG_CONFIG_FILE%"
+:_restart_ems
 
-rem Use when Esper is NOT packaged in control-service.jar
-java %EMS_DEBUG_OPTS% %JAVA_OPTS% %JAVA_ADD_OPENS% ^
-    "-Dencrypt.key=%ENCRYPT_KEY%" ^
-    "-Dscan.packages=%SCAN_PACKAGES%" ^
-    -cp "%CP%" ^
-    "-Dloader.path=%ESPER_PATH%%EXTRA_LOADER_PATHS%" ^
-    org.springframework.boot.loader.launch.PropertiesLauncher ^
-    -nolog ^
-    "--spring.config.location=%EMS_CONFIG_LOCATION%" ^
-    "--logging.config=file:%LOG_CONFIG_FILE%" ^
-    %*
+    rem Use when Esper is packaged in control-service.jar
+    rem java %EMS_DEBUG_OPTS% %JAVA_OPTS% %JAVA_ADD_OPENS% -Dencrypt.key=%ENCRYPT_KEY% -Djava.security.egd=file:/dev/urandom -jar %JARS_DIR%\control-service.jar -nolog "--spring.config.location=%EMS_CONFIG_LOCATION%" "--logging.config=file:%LOG_CONFIG_FILE%"
 
-if errorlevel %RESTART_EXIT_CODE% (
-    echo Restarting EMS server...
-    goto :_restart_ems
-)
-echo EMS server exited
+    rem Use when Esper is NOT packaged in control-service.jar
+    java %EMS_DEBUG_OPTS% %JAVA_OPTS% %JAVA_ADD_OPENS% ^
+        "-Dencrypt.key=%ENCRYPT_KEY%" ^
+        "-Dscan.packages=%SCAN_PACKAGES%" ^
+        -cp "%CP%" ^
+        "-Dloader.path=%ESPER_PATH%%EXTRA_LOADER_PATHS%" ^
+        org.springframework.boot.loader.launch.PropertiesLauncher ^
+        -nolog ^
+        "--spring.config.location=%EMS_CONFIG_LOCATION%" ^
+        "--logging.config=file:%LOG_CONFIG_FILE%" ^
+        %*
 
-rem e.g. --spring.config.location=%EMS_CONFIG_DIR%\
-rem e.g. --spring.config.name=application.properties
+    rem e.g. --spring.config.location=%EMS_CONFIG_DIR%\
+    rem e.g. --spring.config.name=application.properties
+
+    set "retCode=%ERRORLEVEL%"
+    if "%retCode%"=="%EMS_OOM_EXIT_CODE%" goto :_restart_ems
+    if not defined EMS_OOM_EXIT_CODE if "%retCode%"=="1" goto :_restart_ems
+
+    if defined KUBERNETES_SERVICE_HOST (
+        echo Kubernetes will restart EMS server...
+        goto :_end_loop
+    )
+    if "%retCode%"=="%RESTART_EXIT_CODE%" (
+        echo Restarting EMS server...
+        goto :_restart_ems
+    )
+    echo EMS server exited
+
+:_end_loop
 
 cd %PWD%
 endlocal
