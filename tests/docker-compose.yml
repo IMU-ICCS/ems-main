@@ -62,6 +62,12 @@ services:
       - EMS_PRELOAD_APP_MODEL=test2.yml
       - EMS_PRELOAD_CP_MODEL=
       #
+      #- EMS_PRELOAD_APP_MODEL=http://host.docker.internal:8080/share/cipher_node.model.yaml
+      #- EMS_PRELOAD_CP_MODEL=
+      #- CONTROL_DOWNLOAD_MODELS_ENABLED=true
+      #- CONTROL_MODEL_ID_REWRITE_METHOD=W3C_TIMESTAMP_REWRITE
+      #- CONTROL_MODEL_ID_REWRITE_PATTERN=cipher-%s.yaml
+      #
       # =====  EMS commands socket settings  =====
       #- COMMON_COMMAND_SOCKET_PATH=/opt/ems-server/commands.socket
       #
