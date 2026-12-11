@@ -100,13 +100,13 @@ public class BrokerCepService {
     }
 
     public synchronized void addEventTypes(Set<String> eventTypeNames, String[] eventPropertyNames, Class[] eventPropertyTypes) {
-        log.info("BrokerCepService.addEventTypes(): Adding event types: {}", eventTypeNames);
+        log.debug("BrokerCepService.addEventTypes(): Adding event types: {}", eventTypeNames);
         eventTypeNames.forEach(name -> addEventType(name, eventPropertyNames, eventPropertyTypes));
         log.debug("BrokerCepService.addEventTypes(): Adding event types: ok");
     }
 
     public synchronized void addEventTypes(Set<String> eventTypeNames, Class eventType) {
-        log.info("BrokerCepService.addEventTypes(): Adding event types: {}", eventTypeNames);
+        log.debug("BrokerCepService.addEventTypes(): Adding event types: {}", eventTypeNames);
         eventTypeNames.forEach(name -> addEventType(name, eventType));
         log.debug("BrokerCepService.addEventTypes(): Adding event types: ok");
     }
@@ -144,24 +144,24 @@ public class BrokerCepService {
 
     public Map<String, Double> getConstants() {
         Map<String, Double> constants = cepService.getConstants();
-        log.info("BrokerCepService.getConstants(): Get constants: {}", constants);
+        log.debug("BrokerCepService.getConstants(): Get constants: {}", constants);
         return constants;
     }
 
     public void setConstants(Map<String, Double> constants) {
-        log.info("BrokerCepService.setConstants(): Add/Set constants: {}", constants);
+        log.debug("BrokerCepService.setConstants(): Add/Set constants: {}", constants);
         cepService.setConstants(constants);
         log.debug("BrokerCepService.setConstants(): Add/Set constants: ok");
     }
 
     public void addFunctionDefinitions(Set<FunctionDefinition> definitions) {
-        log.info("BrokerCepService.addFunctionDefinitions(): Adding function definitions: {}", definitions);
+        log.debug("BrokerCepService.addFunctionDefinitions(): Adding function definitions: {}", definitions);
         definitions.forEach(this::addFunctionDefinition);
         log.debug("BrokerCepService.addFunctionDefinitions(): Adding function definitions: ok");
     }
 
     public void addFunctionDefinition(FunctionDefinition definition) {
-        log.info("BrokerCepService.addFunction(): New function definition registered: {}", definition);
+        log.debug("BrokerCepService.addFunction(): New function definition registered: {}", definition);
         cepService.addFunctionDefinition(definition);
     }
 
@@ -342,7 +342,7 @@ public class BrokerCepService {
     public void setBrokerCredentials(String username, String password) {
         brokerConfig.setBrokerUsername(username);
         brokerConfig.setBrokerPassword(password);
-        log.info("BrokerCepService.setBrokerCredentials(): Broker credentials set: username={}, password={}",
+        log.debug("BrokerCepService.setBrokerCredentials(): Broker credentials set: username={}, password={}",
                 username, passwordUtil.encodePassword(password));
     }
 

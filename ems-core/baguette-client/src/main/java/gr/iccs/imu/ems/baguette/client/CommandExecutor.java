@@ -993,7 +993,7 @@ public class CommandExecutor {
         List<String> availableGroupings = GROUPING.getNames().stream()
                 .filter(groupings::containsKey).collect(Collectors.toList());
         Collections.reverse(availableGroupings);
-        log.info("addGroupingsTill: Available grouping configurations: {}", availableGroupings);
+        log.debug("addGroupingsTill: Available grouping configurations: {}", availableGroupings);
 
         // Get groupings between active and new grouping
         int start = 0;
@@ -1049,11 +1049,11 @@ public class CommandExecutor {
             if (grpRules != null) {
                 for (Map.Entry<String, Set<String>> topicRules : grpRules.entrySet()) {
                     String topic = topicRules.getKey();
-                    log.info("addGroupingsTill: Processing settings of topic: {}", topic);
+                    log.debug("addGroupingsTill: Processing settings of topic: {}", topic);
                     for (String rule : topicRules.getValue()) {
                         // Add EPL statement subscriber
                         String subscriberName = "Subscriber_" + subscriberCount.getAndIncrement();
-                        log.info("addGroupingsTill: + Adding subscriber for EPL statement: subscriber-name={}, topic={}, rule={}", subscriberName, topic, rule);
+                        log.debug("addGroupingsTill: + Adding subscriber for EPL statement: subscriber-name={}, topic={}, rule={}", subscriberName, topic, rule);
                         BrokerCepStatementSubscriber statementSubscriber =
                                 new BrokerCepStatementSubscriber(subscriberName, topic, groupingName, rule, brokerCepService, passwordUtil, Collections.emptySet());
                         brokerCepService.getCepService().addStatementSubscriber(
@@ -1078,7 +1078,7 @@ public class CommandExecutor {
         // Get available grouping names (in normal order, i.e. from PER_CLOUD to PER_INSTANCE)
         List<String> availableGroupings = GROUPING.getNames().stream()
                 .filter(groupings::containsKey).collect(Collectors.toList());
-        log.info("removeGroupingsTill: Available grouping configurations: {}", availableGroupings);
+        log.debug("removeGroupingsTill: Available grouping configurations: {}", availableGroupings);
 
         // Get groupings between active and new grouping
         int start = availableGroupings.indexOf(activeGrouping.getName());
@@ -1107,16 +1107,16 @@ public class CommandExecutor {
     }
 
     private void clearGroupingForwards() {
-        log.warn("clearGroupingForwards: Clearing forward-to-grouping settings. Active grouping: {}",
+        log.info("clearGroupingForwards: Clearing forward-to-grouping settings. Active grouping: {}",
                 activeGrouping!=null ? activeGrouping.getName() : "No active grouping");
-        log.warn("clearGroupingForwards: Clearing groupingsSubscribers: BEFORE: {}", groupingsSubscribers);
+        log.debug("clearGroupingForwards: Clearing groupingsSubscribers: BEFORE: {}", groupingsSubscribers);
 
         groupingsSubscribers.values().stream().flatMap(List::stream).forEach(subscriber -> {
-            log.warn("clearGroupingForwards: - Clearing forward-to-grouping settings for: subscriber={}, topic={}, forwards={}",
+            log.debug("clearGroupingForwards: - Clearing forward-to-grouping settings for: subscriber={}, topic={}, forwards={}",
                     subscriber.getName(), subscriber.getTopic(), subscriber.getForwardToGroupings());
             subscriber.setForwardToGroupings(Collections.emptySet());
         });
-        log.warn("clearGroupingForwards: Clearing groupingsSubscribers: AFTER: {}", groupingsSubscribers);
+        log.debug("clearGroupingForwards: Clearing groupingsSubscribers: AFTER: {}", groupingsSubscribers);
     }
 
     private void setGroupingForwards(String newGroupingName) {
@@ -1125,7 +1125,7 @@ public class CommandExecutor {
         List<String> availableGroupings = new ArrayList<>(GROUPING.getNames().stream()
                 .filter(groupings::containsKey).toList());
         Collections.reverse(availableGroupings);
-        log.info("setGroupingForwards: Available Groupings: {}", availableGroupings);
+        log.debug("setGroupingForwards: Available Groupings: {}", availableGroupings);
         if (! availableGroupings.contains(newGroupingName)) {
             log.error("setGroupingForwards: Available groupings do not include New grouping: {} not in {}",
                     newGroupingName, availableGroupings, new RuntimeException("Available groupings do not include New grouping: "+newGroupingName));
@@ -1135,8 +1135,8 @@ public class CommandExecutor {
         // Get grouping to process
         List<String> groupingsToProcess = availableGroupings.subList(0, availableGroupings.indexOf(newGroupingName) + 1);
         List<String> remainingGroupings = availableGroupings.subList(groupingsToProcess.size(), availableGroupings.size());
-        log.info("setGroupingForwards: Grouping to process: {}", groupingsToProcess);
-        log.info("setGroupingForwards: Remaining grouping (to skip): {}", remainingGroupings);
+        log.debug("setGroupingForwards: Grouping to process: {}", groupingsToProcess);
+        log.debug("setGroupingForwards: Remaining grouping (to skip): {}", remainingGroupings);
 
         // Process topic connections per grouping from lower to higher
         final Map<String,Set<BrokerConnectionConfig>> topicFwdUrls = new HashMap<>();
@@ -1145,7 +1145,6 @@ public class CommandExecutor {
             // Get grouping configuration
             GroupingConfiguration groupingConfig = groupings.get(groupingName);
             if (groupingConfig == null) {
-                log.warn("setGroupingForwards: Missing GroupingConfiguration for: {}", groupingName);
                 log.error("setGroupingForwards: Missing GroupingConfiguration for: {}", groupingName,
                         new RuntimeException("Missing GroupingConfiguration for: "+groupingName));
                 return;
@@ -1153,55 +1152,55 @@ public class CommandExecutor {
 
             // Process grouping connections
             for (String topic : groupingConfig.getRules().keySet()) {
-                log.info("setGroupingForwards: Processing settings of topic: {} @ {}", topic, groupingName);
+                log.debug("setGroupingForwards: Processing settings of topic: {} @ {}", topic, groupingName);
 
                 // Build forward-to-groupings set for current topic
                 Set<BrokerConnectionConfig> forwardToGroupings = new HashSet<>();
                 Set<String> connections = groupingConfig.getConnections().get(topic);
-                log.info("setGroupingForwards: + Adding connections for topic: {} @ {} --> {}", topic, groupingName, connections);
+                log.debug("setGroupingForwards: + Adding connections for topic: {} @ {} --> {}", topic, groupingName, connections);
                 if (connections != null) {
                     for (String fwdToGrouping : connections) {
                         if (groupingsToProcess.contains(fwdToGrouping)) {
-                            log.info("setGroupingForwards: Connection to {} <= {} will be skipped: topic: {} @ {}", fwdToGrouping, newGroupingName, topic, groupingName);
+                            log.debug("setGroupingForwards: Connection to {} <= {} will be skipped: topic: {} @ {}", fwdToGrouping, newGroupingName, topic, groupingName);
                         } else {
-                            log.info("setGroupingForwards: Connection to {} > {} will be ADDED: topic: {} @ {}", fwdToGrouping, newGroupingName, topic, groupingName);
+                            log.debug("setGroupingForwards: Connection to {} > {} will be ADDED: topic: {} @ {}", fwdToGrouping, newGroupingName, topic, groupingName);
                             BrokerConnectionConfig fwdBrokerConn = groupingConfig.getBrokerConnections().get(fwdToGrouping);
-                            log.info("setGroupingForwards: Connection to {} will be ADDED: topic: {} @ {} --> {}", fwdToGrouping, topic, groupingName, fwdBrokerConn);
+                            log.debug("setGroupingForwards: Connection to {} will be ADDED: topic: {} @ {} --> {}", fwdToGrouping, topic, groupingName, fwdBrokerConn);
                             forwardToGroupings.add(fwdBrokerConn);
                         }
                     }
                 }
 
                 // Add topic forwards for current grouping into the overall topic forwards
-                log.info("setGroupingForwards: = forwardToGroupings of topic {} @ {}: {}", topic, groupingName, forwardToGroupings);
+                log.debug("setGroupingForwards: = forwardToGroupings of topic {} @ {}: {}", topic, groupingName, forwardToGroupings);
                 topicFwdUrls.computeIfAbsent(topic, k -> new HashSet<>()).addAll(forwardToGroupings);
             }
 
             // Check if we have reached the target (new) grouping
             if (groupingName.equals(newGroupingName)) {
-                log.info("setGroupingForwards: Reached the target (new) grouping: {}", newGroupingName);
-                log.info("setGroupingForwards: Remaining groupings are skipped: {}", availableGroupings.subList(i+1, availableGroupings.size()));
+                log.debug("setGroupingForwards: Reached the target (new) grouping: {}", newGroupingName);
+                log.debug("setGroupingForwards: Remaining groupings are skipped: {}", availableGroupings.subList(i+1, availableGroupings.size()));
                 break;
             }
             i++;
         }
 
-        log.warn("setGroupingForwards: Update groupingsSubscribers: BEFORE: {}", groupingsSubscribers);
+        log.debug("setGroupingForwards: Update groupingsSubscribers: BEFORE: {}", groupingsSubscribers);
         groupingsSubscribers.values().stream().flatMap(List::stream).forEach(subscriber -> {
-            log.info("setGroupingForwards: Subscriber: name={}, topic={} @ {}",
+            log.debug("setGroupingForwards: Subscriber: name={}, topic={} @ {}",
                     subscriber.getName(), subscriber.getTopic(), subscriber.getGrouping());
             if (topicFwdUrls.containsKey(subscriber.getTopic())) {
                 Set<BrokerConnectionConfig> fwdUrls = topicFwdUrls.get(subscriber.getTopic());
-                log.warn("setGroupingForwards: Forwards for topic: {} : {} @ {} --> {}",
+                log.debug("setGroupingForwards: Forwards for topic: {} : {} @ {} --> {}",
                         subscriber.getName(), subscriber.getTopic(), subscriber.getGrouping(), fwdUrls);
                 if (fwdUrls != null)
                     subscriber.setForwardToGroupings(fwdUrls);
             } else {
-                log.warn("setGroupingForwards: Subscriber Topic not found topicFwdUrls: {}: {} @ {} \n{}",
+                log.debug("setGroupingForwards: Subscriber Topic not found topicFwdUrls: {}: {} @ {} \n{}",
                         subscriber.getName(), subscriber.getTopic(), subscriber.getGrouping(), topicFwdUrls);
             }
         });
-        log.warn("setGroupingForwards: Update groupingsSubscribers: AFTER: {}", groupingsSubscribers);
+        log.debug("setGroupingForwards: Update groupingsSubscribers: AFTER: {}", groupingsSubscribers);
     }
 
     private void updateGroupingForwards(String newGroupingName) {

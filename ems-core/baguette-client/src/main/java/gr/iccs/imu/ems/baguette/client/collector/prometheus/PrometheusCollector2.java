@@ -131,7 +131,7 @@ public class PrometheusCollector2 extends AbstractEndpointCollector<String> impl
     }
 
     public synchronized void activeGroupingChanged(String oldGrouping, String newGrouping) {
-        log.info("Collectors::{}: activeGroupingChanged: New Allowed Topics for active grouping: {} -- !! Not used !!", collectorId, newGrouping);
+        log.debug("Collectors::{}: activeGroupingChanged: New Allowed Topics for active grouping: {} -- !! Not used !!", collectorId, newGrouping);
     }
 
     private void applyNewConfigurations() {
