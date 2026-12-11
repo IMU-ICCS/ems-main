@@ -45,6 +45,11 @@ public class ControlServiceProperties {
         CLOUDIATOR, PROACTIVE
     }
 
+    public enum ModelIdRewriteMethod {
+        URL_REWRITE, FULL_PATH_REWRITE, LAST_PATH_PART_REWRITE, NO_REWRITE,
+        UUID_REWRITE, RANDOM_ID_REWRITE, EPOCH_MILLIS_REWRITE, W3C_TIMESTAMP_REWRITE
+    }
+
     private boolean printBuildInfo;
 
     @Valid private IpSetting ipSetting = IpSetting.PUBLIC_IP;
@@ -54,7 +59,12 @@ public class ControlServiceProperties {
     private String metasolverConfigurationUrl;
     private String notificationUrl;
 
-    @Valid private Preload preload = new Preload();
+    private Preload preload = new Preload();
+
+    private boolean downloadModelsEnabled = false;
+    private int downloadModelsMaxSize = 10 * 1024 * 1024;
+    private ModelIdRewriteMethod modelIdRewriteMethod = ModelIdRewriteMethod.URL_REWRITE;
+    private String modelIdRewritePattern = "model-%s.yaml";
 
     private boolean skipTranslation;
     private boolean skipMvvRetrieve;

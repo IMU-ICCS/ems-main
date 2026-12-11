@@ -34,7 +34,9 @@ import lombok.Getter;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.RandomStringUtils;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Strings;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationContext;
@@ -49,7 +51,11 @@ import org.springframework.web.reactive.function.client.WebClient;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.*;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.text.Normalizer;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -239,11 +245,15 @@ public class ControlServiceCoordinator implements InitializingBean {
     @Async
     public void processAppModel(String appModelId, String appExecModelId, ControlServiceRequestInfo requestInfo) {
         _lockAndProcessModel(appModelId, appExecModelId, requestInfo, "processAppModel()", true, () -> {
-            // Call '_processNewModels()' to do actual processing
-            _processAppModels(appModelId, appExecModelId, requestInfo);
-            this.currentAppModelId = _normalizeModelId(appModelId);
-            this.currentAppExecModelId = _normalizeModelId(appExecModelId);
-            return Arrays.asList(getCurrentEmsState(), getCurrentEmsStateMessage(), getCurrentEmsStateChangeTimestamp());
+            try {
+                // Call '_processNewModels()' to do actual processing
+                _processAppModels(appModelId, appExecModelId, requestInfo);
+                this.currentAppModelId = _normalizeModelId(appModelId);
+                this.currentAppExecModelId = _normalizeModelId(appExecModelId);
+                return Arrays.asList(getCurrentEmsState(), getCurrentEmsStateMessage(), getCurrentEmsStateChangeTimestamp());
+            } catch (Exception ex) {
+                throw new RuntimeException(ex);
+            }
         });
     }
 
@@ -380,8 +390,13 @@ public class ControlServiceCoordinator implements InitializingBean {
         return _TC;
     }
 
-    protected void _processAppModels(String appModelId, String appExecModelId, ControlServiceRequestInfo requestInfo) {
+    protected void _processAppModels(String appModelId, String appExecModelId, ControlServiceRequestInfo requestInfo) throws IOException {
         log.info("ControlServiceCoordinator._processAppModel(): BEGIN: app-model-id={}, app-exec-model-id={}, request-info={}", appModelId, appExecModelId, requestInfo);
+
+        // If appModelId or appExecModelId is a URI then download and store it locally
+        // In this case the modelId will be rewritten
+        appModelId = downloadModelIfUrl(appModelId);
+        appExecModelId = downloadModelIfUrl(appExecModelId);
 
         // Run pre-processing plugins
         log.debug("ControlServiceCoordinator._processAppModel(): appModelPluginList: {}", appModelPluginList);
@@ -495,6 +510,122 @@ public class ControlServiceCoordinator implements InitializingBean {
         log.info("ControlServiceCoordinator._processAppModel(): END: app-model-id={}", appModelId);
 
         setCurrentEmsState(EMS_STATE.READY, null);
+    }
+
+    private String downloadModelIfUrl(String modelId) throws IOException {
+        log.debug("ControlServiceCoordinator.downloadModelIfUrl(): BEGIN: enabled={}, modelId={}",
+                properties.isDownloadModelsEnabled(), modelId);
+        if (StringUtils.isBlank(modelId)) {
+            log.debug("ControlServiceCoordinator.downloadModelIfUrl(): END: modelId is blank: model={}", modelId);
+            return modelId;
+        }
+        if (! Strings.CI.startsWith(modelId.trim(), "file:")) {
+            URI uri = URI.create(modelId);
+            String scheme = uri.getScheme();
+            log.debug("ControlServiceCoordinator.downloadModelIfUrl():   ModelId Scheme: {}", scheme);
+            if (StringUtils.isNotBlank(scheme)) {
+                scheme = scheme.toLowerCase(Locale.ROOT);
+                if (!"file".equals(scheme)) {
+                    if (!properties.isDownloadModelsEnabled()) {
+                        log.trace("ControlServiceCoordinator.downloadModelIfUrl(): ERROR: Model downloading is disabled: {}", modelId);
+                        throw new IllegalArgumentException("Model downloading is disabled: " + modelId);
+                    }
+
+                    log.info("ControlServiceCoordinator.downloadModelIfUrl():   Downloading model from: {}", uri);
+                    try (InputStream input = uri.toURL().openConnection().getInputStream()) {
+                        String modelStr = readAsString(input, properties.getDownloadModelsMaxSize());
+                        log.trace("ControlServiceCoordinator.downloadModelIfUrl():   Model downloaded from: {}\n{}", uri, modelStr);
+                        if (StringUtils.isNotBlank(modelStr)) {
+                            // Derive effective model Id from URL
+                            String effectiveModelId = toSafeFilename(modelId, uri);
+
+                            // Store model locally
+                            translator.addModel(effectiveModelId, modelStr);
+                            log.info("ControlServiceCoordinator.downloadModelIfUrl():   Model stored locally with id: {}", effectiveModelId);
+                            log.debug("ControlServiceCoordinator.downloadModelIfUrl(): END: {}", effectiveModelId);
+                            return effectiveModelId;
+                        } else {
+                            log.trace("ControlServiceCoordinator.downloadModelIfUrl(): ERROR: Downloaded model is blank: {}", modelId);
+                            throw new IllegalArgumentException("Downloaded model is blank: " + uri);
+                        }
+                    }
+                }
+            }
+        } else {
+            modelId = Strings.CI.removeStart(modelId.trim(), "file:");
+            log.debug("ControlServiceCoordinator.downloadModelIfUrl():   Stripped 'file:' scheme: {}", modelId);
+        }
+        log.debug("ControlServiceCoordinator.downloadModelIfUrl(): END: ModelId is a local file: {}", modelId);
+        return modelId;
+    }
+
+    private String readAsString(InputStream input, int maxBytes) throws IOException {
+        try (input) {
+            byte[] content = input.readNBytes(maxBytes + 1);
+            if (content.length > maxBytes) {
+                throw new IOException("Content exceeds maximum allowed size: " + maxBytes + " bytes");
+            }
+            return new String(content, StandardCharsets.UTF_8);
+        }
+    }
+
+    private String toSafeFilename(String modelId, URI uri) {
+        String effectiveModelId = modelId;
+        String pattern = properties.getModelIdRewritePattern();
+        if (StringUtils.isBlank(pattern)) pattern = "%s";
+        boolean escapeResult = true;
+        switch (properties.getModelIdRewriteMethod()) {
+            case W3C_TIMESTAMP_REWRITE -> {
+                effectiveModelId = pattern.formatted(Instant.now().toString()
+                        .replaceAll("[T:.]","-"));
+            }
+            case EPOCH_MILLIS_REWRITE -> {
+                effectiveModelId = pattern.formatted(Long.toString(Instant.now().toEpochMilli()));
+            }
+            case RANDOM_ID_REWRITE -> {
+                effectiveModelId = pattern.formatted(RandomStringUtils.secure().nextAlphabetic(10));
+            }
+            case UUID_REWRITE -> {
+                effectiveModelId = pattern.formatted(UUID.randomUUID().toString());
+            }
+
+            case NO_REWRITE -> {
+                effectiveModelId = modelId;
+                escapeResult = false;
+            }
+            case LAST_PATH_PART_REWRITE -> {
+                // Use the last part of URL path
+                String path = uri.getPath();
+                if (StringUtils.isNotBlank(path)) {
+                    path = path.substring(path.lastIndexOf('/') + 1);
+                    if (StringUtils.isNotBlank(path)) {
+                        effectiveModelId = path.trim();
+                    }
+                }
+            }
+            case FULL_PATH_REWRITE -> {
+                // Use the full URL path
+                String path = uri.getPath();
+                if (StringUtils.isNotBlank(path)) {
+                    effectiveModelId = path.trim();
+                }
+            }
+            //case URL_REWRITE
+            default -> {
+                effectiveModelId = uri.toString();
+            }
+        }
+
+        if (escapeResult) {
+            // Replace characters not suitable for filenames
+            effectiveModelId = Normalizer.normalize(effectiveModelId, Normalizer.Form.NFC);
+            effectiveModelId = effectiveModelId.replaceAll("[^\\p{L}\\p{N}._-]", "_");
+
+            // Avoid leading/trailing dots and spaces
+            effectiveModelId = effectiveModelId.replaceAll("^[. ]+|[. ]+$", "");
+            effectiveModelId = effectiveModelId.isBlank() ? modelId : effectiveModelId;
+        }
+        return effectiveModelId;
     }
 
     protected void _processAppExecModel(String appExecModelId, ControlServiceRequestInfo requestInfo) {

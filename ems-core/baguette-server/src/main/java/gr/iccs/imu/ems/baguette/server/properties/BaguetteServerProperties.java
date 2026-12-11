@@ -87,7 +87,7 @@ public class BaguetteServerProperties implements InitializingBean {
     private String clientIdFormat;
     private String clientIdFormatEscape = "~";
 
-    @Valid private final CredentialsMap credentials = new CredentialsMap();
+    private final CredentialsMap credentials = new CredentialsMap();
     private String healthCheckUser = "test";
     private String healthCheckMessage = " >>>>>>>>>>>>>> <<<<<<<<<<<<<<\r\n >>>>  SSH server is ok!  <<<<\r\n >>>>>>>>>>>>>> <<<<<<<<<<<<<<\r\n";
 

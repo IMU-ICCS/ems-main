@@ -573,7 +573,7 @@ public class BrokerClientApp {
                     Object obj = objMessage.getObject();
                     String objClass = obj!=null ? obj.getClass().getName() : null;
                     log.trace("BrokerClientApp:  - {}: Received object message: {}: {}", destinationName, objClass, obj);
-                    log.info("OBJ: {}: {}: properties: {}\n{}", destinationName, objClass, properties, asJson(obj));
+                    log.info("OBJ: {}: {}: {}\n  properties: {}", destinationName, objClass, asJson(obj), properties);
                 } else if (message instanceof MapMessage mapMessage) {
                     Enumeration en = mapMessage.getMapNames();
                     Map<Object,Object> map = new HashMap<>();
@@ -582,7 +582,7 @@ public class BrokerClientApp {
                         map.put(k, mapMessage.getObject(k));
                     }
                     log.trace("BrokerClientApp:  - {}: Received map message: {}", destinationName, map);
-                    log.info("MAP: {}: properties: {}\n{}", destinationName, properties, asJson(map));
+                    log.info("MAP: {}: {}\n  properties: {}", destinationName, asJson(map), properties);
                 } else if (message instanceof BytesMessage bytesMessage) {
                     byte[] bytes = new byte[(int)bytesMessage.getBodyLength()];
                     bytesMessage.readBytes(bytes);
@@ -596,14 +596,14 @@ public class BrokerClientApp {
                         obj = bytes;
                     }
                     log.trace("BrokerClientApp:  - {}: Received bytes message: {}", destinationName, bytes);
-                    log.info("BYTES: {}: properties: {}\n{}\n{}", destinationName, properties, bytes, asJson(obj));
+                    log.info("BYTES: {}: {}\n  properties: {}\n{}", destinationName, asJson(obj), properties, bytes);
                 } else if (message instanceof TextMessage textMessage) {
                     String text = textMessage.getText();
                     log.trace("BrokerClientApp:  - {}: Received text message: {}", destinationName, text);
-                    log.info("TXT: {}: properties: {}\n{}", destinationName, properties, asJson(text));
+                    log.info("TXT: {}: {}\n  properties: {}", destinationName, asJson(text), properties);
                 } else {
                     log.trace("BrokerClientApp:  - {}: Received message: {}", destinationName, message);
-                    log.info("MSG: {}: properties: {}\n{}", destinationName, properties, message);
+                    log.info("MSG: {}: {}\n  properties: {}", destinationName, message, properties);
                 }
 
                 // record message to file

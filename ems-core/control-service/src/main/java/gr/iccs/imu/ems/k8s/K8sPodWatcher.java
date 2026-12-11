@@ -128,12 +128,20 @@ public class K8sPodWatcher implements InitializingBean {
 
                 Set<Serializable> oldPodSet = csc.getClientConfiguration().getNodesWithoutClient();
                 Set<Serializable> newPodSet = otherPods.stream().map(K8sClient.PodEntry::podIP).collect(Collectors.toSet());
-                log.info("K8sPodWatcher: EMS client: {} @{} -- Old pod set: {} -- New pod set: {}", clientId, hostIp, oldPodSet, newPodSet);
-                csc.getClientConfiguration().setNodesWithoutClient(newPodSet);
-                csc.getClientConfiguration().setPodInfo(new HashSet<>(otherPods));
+                boolean identical = Objects.equals(oldPodSet, newPodSet);
+                if (identical) {
+                    if (log.isDebugEnabled())
+                        log.debug("K8sPodWatcher: EMS client: {} @{} -- Pod set is unchanged: {}", clientId, hostIp, newPodSet);
+                    else
+                        log.info("K8sPodWatcher: EMS client: {} @{} -- Pod set is unchanged", clientId, hostIp);
+                } else {
+                    log.info("K8sPodWatcher: EMS client: {} @{} -- Old pod set: {} -- New pod set: {}", clientId, hostIp, oldPodSet, newPodSet);
+                    csc.getClientConfiguration().setNodesWithoutClient(newPodSet);
+                    csc.getClientConfiguration().setPodInfo(new HashSet<>(otherPods));
 
-                log.trace("K8sPodWatcher: EMS client: {} @{} -- Sending configuration to EMS client", clientId, hostIp);
-                csc.sendClientConfiguration();
+                    log.trace("K8sPodWatcher: EMS client: {} @{} -- Sending configuration to EMS client", clientId, hostIp);
+                    csc.sendClientConfiguration();
+                }
             });
             log.debug("K8sPodWatcher: Updated EMS client configurations with active pods");
 
