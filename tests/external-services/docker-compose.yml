@@ -51,6 +51,7 @@ services:
   gitea:
     image: gitea/gitea:1
     container_name: gitea
+    restart: always
     ports:
       - "127.0.0.1:3000:3000"
     environment:
