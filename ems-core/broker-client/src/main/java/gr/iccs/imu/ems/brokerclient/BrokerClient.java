@@ -362,16 +362,25 @@ public class BrokerClient {
         }
         log.debug("BrokerClient.publishEvent(): Message payload: payload={}", payloadText);
 
+        String replyTo = null;
         if (propertiesMap!=null)
             for (Map.Entry<String,String> e : propertiesMap.entrySet())
-                if (StringUtils.isNotBlank(e.getKey()))
+                if (StringUtils.isNotBlank(e.getKey())) {
                     message.setStringProperty(e.getKey(), e.getValue());
+                    if ("replyTo".equalsIgnoreCase(e.getKey()))
+                        replyTo = e.getKey();
+                }
+
+        if (StringUtils.isNotBlank(replyTo)) {
+            Destination replyToDestination = session.createTopic(replyTo.trim());
+            message.setJMSReplyTo(replyToDestination);
+        }
 
         // Tell the producer to send the message
         long hash = message.hashCode();
-        log.debug("BrokerClient.publishEvent(): Sending {} message: connection={}, username={}, destination={}, hash={}, payload={}, properties={}", messageType, connectionString, properties.getBrokerUsername(), destinationName, hash, event, propertiesMap);
+        log.debug("BrokerClient.publishEvent(): Sending {} message: connection={}, username={}, destination={}, replyTo={}, hash={}, payload={}, properties={}", messageType, connectionString, properties.getBrokerUsername(), destinationName, replyTo, hash, event, propertiesMap);
         producer.send(message);
-        log.debug("BrokerClient.publishEvent(): {} message sent: connection={}, username={}, destination={}, hash={}, payload={}, properties={}", messageType, connectionString, properties.getBrokerUsername(), destinationName, hash, event, propertiesMap);
+        log.debug("BrokerClient.publishEvent(): {} message sent: connection={}, username={}, destination={}, replyTo={}, hash={}, payload={}, properties={}", messageType, connectionString, properties.getBrokerUsername(), destinationName, replyTo, hash, event, propertiesMap);
 
         // close connection
         if (_closeConn) {

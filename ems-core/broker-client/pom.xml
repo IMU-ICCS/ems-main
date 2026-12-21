@@ -17,7 +17,7 @@
     </parent>
 
     <artifactId>broker-client</artifactId>
-    <name>EMS - Broker Client library</name>
+    <name>EMS - Broker Client CLI utility</name>
 
     <dependencies>
         <!-- EMS dependencies -->
