@@ -610,7 +610,15 @@ public class BrokerClientApp {
                 recordEvent(message);
 
             } catch (JMSException je) {
-                log.warn("BrokerClientApp: onMessage: EXCEPTION: ", je);
+                String destination = null;
+                try {
+                    if (message.getJMSDestination() != null)
+                        destination = message.getJMSDestination().toString();
+                } catch (JMSException e1) {
+                    log.warn("BrokerClientApp: onMessage: Exception while getting destination: {}\n", e1.getMessage(), e1);
+                    destination = "(Exception; see above)";
+                }
+                log.warn("BrokerClientApp: onMessage: Destination: {} -- EXCEPTION: ", destination, je);
             }
         };
     }
@@ -621,7 +629,7 @@ public class BrokerClientApp {
             if (!printAsJson) return obj.toString();
             if (obj instanceof String s) {
                 log.trace("BrokerClientApp: asJson: It is STRING: \n{}", s);
-                obj = jsonMapper.readValue(s, Map.class);
+                obj = s.isBlank() ? Map.of() : jsonMapper.readValue(s, Map.class);
             }
             return jsonMapper.writeValueAsString(obj);
         } catch (Exception e) {
