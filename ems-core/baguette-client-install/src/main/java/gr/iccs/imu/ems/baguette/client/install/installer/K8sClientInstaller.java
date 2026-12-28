@@ -44,7 +44,7 @@ public class K8sClientInstaller implements ClientInstallerPlugin {
 
     private static final String EMS_CLIENT_DAEMONSET_SPECIFICATION_FILE_DEFAULT = "/ems-client-daemonset.yaml";
     private static final String EMS_CLIENT_DAEMONSET_NAME_DEFAULT = "ems-client-daemonset";
-    private static final String EMS_CLIENT_DAEMONSET_IMAGE_REPOSITORY_DEFAULT = "registry.gitlab.com/nebulous-project/ems-main/ems-client";
+    private static final String EMS_CLIENT_DAEMONSET_IMAGE_REPOSITORY_DEFAULT = "ghcr.io/imu-iccs/ems-client";
     private static final String EMS_CLIENT_DAEMONSET_IMAGE_TAG_DEFAULT = EmsRelease.EMS_VERSION;
     private static final String EMS_CLIENT_DAEMONSET_IMAGE_PULL_POLICY_DEFAULT = "Always";
     private static final String EMS_CLIENT_DEPLOY_AT_CONTROL_PLANE_DEFAULT = "true";
