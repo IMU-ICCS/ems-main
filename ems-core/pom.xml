@@ -61,14 +61,20 @@
         <!-- Spring Cloud dependencies version -->
         <spring-cloud-dependencies.version>2026.0.1</spring-cloud-dependencies.version>
         <!-- Apache Commons Text version -->
+        <commons-lang3.version>3.22.0</commons-lang3.version>
         <commons-text.version>1.15.0</commons-text.version>
+        <commons-codec.version>1.23.0</commons-codec.version>   <!-- Needed to fix vulnerabilities in commons-csv -->
         <!-- Esper version -->
         <esper.version>7.1.0</esper.version>
         <!-- MathParser version -->
         <mathparser.version>6.2.0</mathparser.version>
+        <!-- Jackson version overrides -->
+        <jackson-bom.version>3.1.10</jackson-bom.version>
+        <jackson-2-bom.version>2.21.10</jackson-2-bom.version>
         <!-- ActiveMQ (classic) version -->
-        <activemq.version>6.4.0</activemq.version>
+        <activemq.version>6.4.1</activemq.version>
         <xstream.version>1.4.21</xstream.version>   <!-- Required by ActiveMQ-STOMP -->
+        <jettison.version>1.5.8</jettison.version>   <!-- Required by ActiveMQ-STOMP -->
         <!-- QPid AMQP client version -->
         <qpid-jms-client.version>2.11.0</qpid-jms-client.version>
         <!-- Apache SSHD version -->
