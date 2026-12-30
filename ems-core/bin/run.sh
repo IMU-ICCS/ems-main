@@ -80,6 +80,7 @@ echo "EMS_CONFIG_DIR=${EMS_CONFIG_DIR}"
 echo "EMS_CONFIG_LOCATION=${EMS_CONFIG_LOCATION}"
 echo "IP address=`hostname -I`"
 echo "User/Group=$(whoami)/$(id -u) $(id -gn)/$(id -g)"
+if [[ -z $PRINT_ENV ]]; then echo "Set PRINT_ENV=1 env.var. to list env. vars"; else echo "----------"; printenv; echo "----------"; fi
 echo "Starting EMS server..."
 if [[ -z $RESTART_EXIT_CODE ]]; then RESTART_EXIT_CODE=99; export RESTART_EXIT_CODE; fi
 retCode=$RESTART_EXIT_CODE
